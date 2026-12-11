@@ -13,7 +13,8 @@
 :root{--ui:rgba(26,28,32,.86);--ink:#f2f3f5;--sub:#9aa0a8;--blue:#3e8bff;--line:rgba(255,255,255,.08)}
 body[data-t=day]{--ui:rgba(255,255,255,.92);--ink:#15171a;--sub:#5d636b;--line:rgba(0,0,0,.08)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1c1e22;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-#map{position:absolute;inset:0}
+#map{position:absolute;inset:0;background:linear-gradient(#0b1322 0%,#26303f 42%,#3a4352 60%)}
+body[data-t=day] #map{background:linear-gradient(#5f9be0 0%,#a9cbef 40%,#e4edf6 60%)}
 .panel{background:var(--ui);color:var(--ink);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 22px rgba(0,0,0,.28);border-radius:16px}
 [hidden]{display:none!important}
 .top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;flex-direction:column;gap:8px;max-width:520px}
@@ -104,7 +105,7 @@ const DEMO_A = [-46.6437, -23.5718], DEMO_B = [-46.6625, -23.5558];
 const FALLBACK = [[-46.6437,-23.5718],[-46.6475,-23.5694],[-46.6500,-23.5678],[-46.6527,-23.5662],[-46.6552,-23.5645],[-46.6578,-23.5624],[-46.6600,-23.5600],[-46.6625,-23.5558]];
 
 /* ---------- Estilo do mapa ---------- */
-const Z = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 12, a, 19, b];
+const Z = (a, b) => ['interpolate', ['exponential', 2], ['zoom'], 12, a, 19, b, 21, b * 4];
 const MAJL = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'];
 const MAJ = ['in', ['get', 'class'], ['literal', MAJL]];
 const MIN = ['in', ['get', 'class'], ['literal', ['minor', 'service']]];
@@ -128,7 +129,7 @@ function makeStyle(p) {
       {id: 'park', type: 'fill', source: 'om', 'source-layer': 'park', paint: {'fill-color': p.park}},
       {id: 'water', type: 'fill', source: 'om', 'source-layer': 'water', paint: {'fill-color': p.water}},
       {id: 'curb', type: 'line', source: 'om', 'source-layer': 'transportation', filter: ROADS, layout: ROUND,
-        paint: {'line-color': p.curb, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['case', MAJ, 3, 1.5], 19, ['case', MAJ, 56, 32]]}},
+        paint: {'line-color': p.curb, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['case', MAJ, 3, 1.5], 19, ['case', MAJ, 56, 32], 21, ['case', MAJ, 224, 128]]}},
       {id: 'minor', type: 'line', source: 'om', 'source-layer': 'transportation', filter: MIN, layout: ROUND, paint: {'line-color': p.minor, 'line-width': Z(1, 24)}},
       {id: 'major', type: 'line', source: 'om', 'source-layer': 'transportation', filter: MAJ, layout: ROUND, paint: {'line-color': p.major, 'line-width': Z(2, 44)}},
       {id: 'lane', type: 'line', source: 'om', 'source-layer': 'transportation', filter: MAJ, minzoom: 16,
@@ -137,7 +138,7 @@ function makeStyle(p) {
       {id: 'route', type: 'line', source: 'route', layout: ROUND, paint: {'line-color': p.route, 'line-width': Z(5, 40), 'line-opacity': 0.55}},
       {id: 'chev', type: 'symbol', source: 'route',
         layout: {'symbol-placement': 'line', 'symbol-spacing': 34, 'icon-image': 'chev', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-                 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.25, 19, 0.9]}},
+                 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.25, 19, 0.9, 21, 2.4]}},
       {id: 'bld', type: 'fill-extrusion', source: 'om', 'source-layer': 'building', minzoom: 13,
         filter: ['!=', ['get', 'hide_3d'], true],
         paint: {
@@ -172,7 +173,7 @@ function applyTheme() {
 
 const map = new maplibregl.Map({
   container: 'map', style: makeStyle(P[theme]),
-  center: DEMO_A, zoom: 18, pitch: 70, bearing: -50, maxPitch: 85,
+  center: DEMO_A, zoom: 18, pitch: 70, bearing: -50, maxPitch: 85, maxZoom: 21,
   attributionControl: {compact: true}
 });
 document.body.dataset.t = theme;
@@ -187,7 +188,7 @@ const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km'
 
 /* ---------- Estado ---------- */
 let mode = null, follow = true, sound = true;
-let cur = DEMO_A.slice(), tgt = cur.slice(), hd = brg(DEMO_A, DEMO_B), tgtHd = hd, spd = 0, zoomCur = 19.7;
+let cur = DEMO_A.slice(), tgt = cur.slice(), hd = brg(DEMO_A, DEMO_B), tgtHd = hd, spd = 0, zoomCur = 20.3;
 let R = null;               // rota atual
 function setOn(id) { ['bDemo', 'bGps'].forEach(b => $(b).classList.toggle('on', b === id)); }
 
@@ -222,7 +223,7 @@ function buildCar() {
   // sombra
   const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.scale.set(1.25, 2.75, 1); sh.position.y = .03; g.add(sh);
-  const K = 1.9; g.scale.set(K, K, K);  // exagerado, como nas telas de carro
+  const K = 1.5; g.scale.set(K, K, K);  // exagerado, como nas telas de carro
   return g;
 }
 
@@ -465,9 +466,9 @@ function frame(t) {
   }
   if (mode === 'gps') { const k = 1 - Math.exp(-dt * 2.5); cur = [cur[0] + (tgt[0] - cur[0]) * k, cur[1] + (tgt[1] - cur[1]) * k]; }
   hd = angLerp(hd, tgtHd, 1 - Math.exp(-dt * 3));
-  const zt = 19.7 - Math.min(0.7, spd / 90);
+  const zt = 20.3 - Math.min(0.6, spd / 100);
   zoomCur += (zt - zoomCur) * (1 - Math.exp(-dt * 1.5));
-  if (follow) map.jumpTo({center: cur, bearing: hd, pitch: 57, zoom: zoomCur, padding: {top: innerHeight * 0.42, bottom: 0, left: 0, right: 0}});
+  if (follow) map.jumpTo({center: cur, bearing: hd, pitch: 77, zoom: zoomCur, padding: {top: innerHeight * 0.32, bottom: 0, left: 0, right: 0}});
   else map.triggerRepaint();
   if (t - lastUI > 250) { lastUI = t; $('spd').textContent = Math.round(spd); drawRoute(); updNav(); }
   if (t - lastQ > 1000) { lastQ = t; streetName(); }
